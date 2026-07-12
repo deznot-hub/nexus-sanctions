@@ -1,0 +1,18 @@
+# Environment
+.env
+
+# Build artifacts
+target/
+
+# Docker data
+docker/data/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db

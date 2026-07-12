@@ -1,0 +1,122 @@
+[
+  {
+    "query": "Nicolas Maduro",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 75,
+    "description": "Exact Latin name match — high confidence"
+  },
+  {
+    "query": "MADURO MOROS",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 85,
+    "description": "Reversed name order — should still match with high score"
+  },
+  {
+    "query": "Nicolas Maduro Moros",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 80,
+    "description": "Full name — exact match"
+  },
+  {
+    "query": "N. Maduro",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 60,
+    "description": "Abbreviated first name — fuzzy match"
+  },
+  {
+    "query": "Николас Мадуро",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 70,
+    "requires_embeddings": true,
+    "description": "Cyrillic query → Latin entity — cross-script matching via embeddings"
+  },
+  {
+    "query": "نيكولاس مادورو",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 65,
+    "requires_embeddings": true,
+    "description": "Arabic query → Latin entity — cross-script matching via embeddings"
+  },
+  {
+    "query": "Maduro",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 50,
+    "description": "Single surname — partial match"
+  },
+  {
+    "query": "Oil Company of Iran",
+    "query_type": "entity",
+    "expected_source": "ofac",
+    "expected_min_score": 70,
+    "description": "Entity name match — token-based Jaro-Winkler"
+  },
+  {
+    "query": "Nicolas Maduro",
+    "query_type": "individual",
+    "query_country": "Venezuela",
+    "query_address": "Caracas",
+    "expected_source": "ofac",
+    "expected_min_score": 80,
+    "description": "Name + address match — should boost score above name-only"
+  },
+  {
+    "query": "Nicolas Maduro",
+    "query_type": "individual",
+    "query_country": "Russia",
+    "query_address": "Moscow",
+    "expected_source": "ofac",
+    "expected_max_score": 85,
+    "description": "Name match but different country — address penalty should limit score"
+  },
+  {
+    "query": "Москва",
+    "query_type": "entity",
+    "query_country": "Russia",
+    "expected_match_type": "address",
+    "expected_min_score": 50,
+    "description": "Cyrillic city name — transliteration address matching"
+  },
+  {
+    "query": "Islamic Revolutionary Guard Corps",
+    "query_type": "entity",
+    "expected_source": "ofac",
+    "expected_min_score": 75,
+    "description": "Long entity name — token matching"
+  },
+  {
+    "query": "IRGC",
+    "query_type": "entity",
+    "expected_source": "ofac",
+    "expected_min_score": 40,
+    "description": "Acronym — may not match well without phonetic matching"
+  },
+  {
+    "query": "Kim Jong Un",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 70,
+    "description": "DPRK leader — common name variant"
+  },
+  {
+    "query": "Bashar al-Assad",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 70,
+    "description": "Syrian president — name with hyphenation"
+  },
+  {
+    "query": "بشار الأسد",
+    "query_type": "individual",
+    "expected_source": "ofac",
+    "expected_min_score": 60,
+    "requires_embeddings": true,
+    "description": "Arabic name → Latin entity — cross-script"
+  }
+]

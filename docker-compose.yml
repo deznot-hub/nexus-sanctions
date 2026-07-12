@@ -1,0 +1,115 @@
+# ═══════════════════════════════════════════════════════════════
+# nexus-sanctions: Standalone Docker Compose
+# Sanctions screening engine with PostgreSQL, NATS, and PgBouncer
+# ═══════════════════════════════════════════════════════════════
+
+services:
+  # ─── PostgreSQL 16 ────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: nexus_sanctions_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_DB: sanctions_hub
+      POSTGRES_HOST_AUTH_METHOD: md5
+      POSTGRES_INITDB_ARGS: "--auth-host=md5"
+    volumes:
+      - sanctions_db_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d sanctions_hub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nexus
+
+  # ─── NATS JetStream ───────────────────────────────────────────
+  nats:
+    image: nats:2.10-alpine
+    container_name: nexus_sanctions_nats
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    volumes:
+      - sanctions_nats_data:/data
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - nexus
+
+  # ─── PgBouncer (connection pooling) ───────────────────────────
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: nexus_sanctions_pgbouncer
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_USER: admin
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      DB_HOST: db
+      DB_NAME: sanctions_hub
+      AUTH_TYPE: md5
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 100
+      DEFAULT_POOL_SIZE: 20
+    ports:
+      - "6432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U admin"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nexus
+
+  # ─── nexus-sanctions service ──────────────────────────────────
+  nexus-sanctions:
+    build: .
+    container_name: nexus_sanctions
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://admin:${POSTGRES_PASSWORD:-changeme}@pgbouncer:5432/sanctions_hub
+      NATS_URL: nats://nats:4222
+      RUST_LOG: ${RUST_LOG:-info}
+      SANCTIONS_FETCH_INTERVAL_HOURS: ${SANCTIONS_FETCH_INTERVAL_HOURS:-24}
+      SANCTIONS_DEFAULT_THRESHOLD: ${SANCTIONS_DEFAULT_THRESHOLD:-75.0}
+      SANCTIONS_MAX_SCREEN_RESULTS: ${SANCTIONS_MAX_SCREEN_RESULTS:-10}
+      SANCTIONS_DATA_DIR: /data/sanctions
+    volumes:
+      - sanctions_data:/data/sanctions
+    ports:
+      - "9091:9091"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9091/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - nexus
+
+volumes:
+  sanctions_db_data:
+  sanctions_nats_data:
+  sanctions_data:
+
+networks:
+  nexus:
+    driver: bridge
